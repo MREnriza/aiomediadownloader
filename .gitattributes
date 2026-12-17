@@ -1,0 +1,4 @@
+# Store LF in the repository; check out native endings where scripts need them.
+* text=auto
+*.cmd text eol=crlf
+*.ps1 text eol=crlf

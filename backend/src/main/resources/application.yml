@@ -1,0 +1,21 @@
+server:
+  port: ${PORT:8080}
+
+spring:
+  application:
+    name: aio-downloader
+
+app:
+  # Comma-separated list of allowed frontend origins.
+  cors-origins: ${CORS_ORIGINS:http://localhost:5173}
+  # Empty = use the system temp directory.
+  temp-dir: ${TEMP_DIR:}
+  max-concurrent-jobs: ${MAX_CONCURRENT_JOBS:2}
+  job-ttl-minutes: ${JOB_TTL_MINUTES:60}
+
+ytdlp:
+  binary: ${YTDLP_BINARY:yt-dlp}
+  ffmpeg: ${FFMPEG_BINARY:ffmpeg}
+  # Optional path to a cookies.txt file for login-gated sites.
+  cookies-file: ${COOKIES_FILE:}
+  timeout-seconds: ${YTDLP_TIMEOUT_SECONDS:90}

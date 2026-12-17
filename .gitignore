@@ -1,0 +1,19 @@
+# OS
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# IDEs
+.idea/
+.vscode/
+*.iml
+
+# Logs
+*.log
+
+# Local secrets / cookies (never commit these)
+.env
+.env.*
+!.env.example
+cookies.txt
+cookies/*.txt
