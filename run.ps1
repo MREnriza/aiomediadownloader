@@ -40,6 +40,22 @@ $frontend = Start-Process cmd.exe -ArgumentList '/c', 'npm run dev' `
 Write-Host ''
 Write-Host 'Both are running. Press Ctrl+C to stop everything.' -ForegroundColor Cyan
 
+# ---- open the browser once the frontend responds --------------------------
+$url = 'http://localhost:5173'
+$deadline = (Get-Date).AddSeconds(90)
+$opened = $false
+while (-not $opened -and (Get-Date) -lt $deadline -and -not $backend.HasExited -and -not $frontend.HasExited) {
+    Start-Sleep -Milliseconds 500
+    try {
+        $response = Invoke-WebRequest -Uri $url -UseBasicParsing -TimeoutSec 2
+        if ($response.StatusCode -eq 200) {
+            Start-Process $url
+            $opened = $true
+        }
+    } catch { }
+}
+if (-not $opened) { Write-Warning "Could not open the browser automatically - go to $url" }
+
 try {
     # Wait until either process exits (crash, port conflict, or manual stop).
     while (-not $backend.HasExited -and -not $frontend.HasExited) {

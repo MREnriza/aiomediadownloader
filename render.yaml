@@ -1,0 +1,15 @@
+# Render blueprint: https://render.com/docs/blueprint-spec
+# New -> Blueprint -> pick this repo -> Deploy. Free plan, no card required.
+services:
+  - type: web
+    name: aio-downloader
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /api/health
+    envVars:
+      # The free instance has 512 MB of RAM - one download at a time is safer.
+      - key: MAX_CONCURRENT_JOBS
+        value: "1"
+      - key: JOB_TTL_MINUTES
+        value: "60"

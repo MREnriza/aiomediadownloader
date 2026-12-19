@@ -40,12 +40,20 @@ Requirements: **Java 17+**, **Maven 3.9+**, **Node 18+**, and
 # Windows, install the external tools once:
 winget install yt-dlp.yt-dlp Gyan.FFmpeg
 
-# then, from the repo root:
-.\run.cmd
+# then, from the repo root (or just double-click start.cmd):
+.\start.cmd
 ```
 
 The script starts the backend (http://localhost:8080) and the frontend
-(http://localhost:5173) together. Open the frontend URL and press Ctrl+C to stop both.
+(http://localhost:5173) together, opens the browser and keeps running until you
+press Ctrl+C. Want a desktop shortcut? Run once:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\create-shortcut.ps1
+```
+
+That puts an **AIO Downloader** shortcut on your desktop - double-click it and
+the site opens.
 
 ### Manual run
 
@@ -115,7 +123,9 @@ Vue (Vite) ── HTTP ──► Spring Boot ── ProcessBuilder ──► yt-
 ```
 backend/   Spring Boot API – controller/, service/, model/, config/
 frontend/  Vue 3 app – components/, composables/, i18n.js, platforms.js
-run.ps1    Starts both servers (run.cmd is a wrapper)
+Dockerfile Full-stack image: frontend baked into the backend jar (used by Render)
+render.yaml Render blueprint for the free deployment
+run.ps1    Starts both dev servers; start.cmd is the double-click launcher
 ```
 
 ### Build and test
@@ -126,17 +136,24 @@ cd backend && mvn package     # runnable jar in backend/target
 cd frontend && npm run build  # static bundle in frontend/dist
 ```
 
-## Deploy (free tiers)
+## Deploy (free tier)
 
-- **Backend → [Render](https://render.com)**: new Web Service with `backend/Dockerfile`.
-  The image bundles yt-dlp and ffmpeg. Set `CORS_ORIGINS` to your frontend URL.
-- **Frontend → [Vercel](https://vercel.com)** (or Netlify/Cloudflare Pages): root
-  directory `frontend`, build `npm run build`, output `dist`, set `VITE_API_URL`
-  to the backend URL.
+The repo ships a **single-service** deployment: one Docker image containing the
+Vue frontend, the Spring Boot API, yt-dlp and ffmpeg. One URL serves the whole
+site, and there are no frontend/backend URLs or CORS settings to wire up.
 
-Free-tier caveats: instances sleep when idle (cold starts), have little RAM, and
-YouTube may block datacenter IPs – downloads can fail when hosted even though they
-work locally.
+1. Push the repo to GitHub.
+2. Create a free account at [Render](https://render.com) (sign in with GitHub).
+3. In Render choose **New → Blueprint**, pick this repo and click **Deploy**.
+   [`render.yaml`](render.yaml) configures the free plan, the Dockerfile and the
+   health check at `/api/health`.
+4. Render builds the image and gives you a URL like
+   `https://aio-downloader.onrender.com` - that's the whole app.
+
+Free-tier caveats: instances sleep when idle (the first visit afterwards takes
+about a minute), have little RAM, and YouTube may block datacenter IPs -
+downloads can fail when hosted even though they work locally. Redeploy whenever
+you want a newer yt-dlp.
 
 ## Troubleshooting
 

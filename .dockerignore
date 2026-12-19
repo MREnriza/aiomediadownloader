@@ -1,0 +1,12 @@
+# Everything already built on the host
+**/node_modules
+**/target
+**/dist
+
+# Local dev files and secrets
+.git
+**/.env
+**/.env.*
+cookies.txt
+cookies/
+*.log
