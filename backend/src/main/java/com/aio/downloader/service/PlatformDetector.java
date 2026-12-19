@@ -36,7 +36,11 @@ public class PlatformDetector {
     private static final List<Blocked> BLOCKED = List.of(
             new Blocked("Spotify", List.of("spotify.com"),
                     "Spotify is not supported: its audio is DRM-protected and cannot be downloaded. "
-                            + "Try the same track on YouTube Music or SoundCloud instead.")
+                            + "Try the same track on YouTube Music or SoundCloud instead."),
+            new Blocked("Reddit media link", List.of("v.redd.it"),
+                    "This is a direct Reddit video file link. Paste the Reddit post URL instead "
+                            + "(reddit.com/r/.../comments/...), and note that Reddit downloads require "
+                            + "cookies - see the README.")
     );
 
     /**
@@ -47,14 +51,15 @@ public class PlatformDetector {
         if (host == null) {
             return null;
         }
-        for (Platform platform : PLATFORMS) {
-            if (matches(host, platform.domains())) {
-                return platform.name();
-            }
-        }
+        // Specific host rules (e.g. a platform's media host) win over the platform domain.
         for (Blocked blocked : BLOCKED) {
             if (matches(host, blocked.domains())) {
                 return blocked.name();
+            }
+        }
+        for (Platform platform : PLATFORMS) {
+            if (matches(host, platform.domains())) {
+                return platform.name();
             }
         }
         return null;

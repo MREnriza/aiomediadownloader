@@ -155,20 +155,23 @@ about a minute), have little RAM, and YouTube may block datacenter IPs -
 downloads can fail when hosted even though they work locally. Redeploy whenever
 you want a newer yt-dlp.
 
-### YouTube cookies (usually needed when hosted)
+### Cookies for YouTube / Reddit (usually needed when hosted)
 
 YouTube blocks datacenter IPs with "Sign in to confirm you're not a bot" or
-"Failed to extract any player response". Cookies fix that:
+"Failed to extract any player response", and Reddit now requires a login
+("Account authentication is required"). Cookies fix both:
 
-1. In a browser, sign in to YouTube - preferably with a **throwaway Google
-   account**, not your main one - and export cookies with an extension like
-   "Get cookies.txt LOCALLY".
-2. Render dashboard → your service → **Environment** → **Secret Files** → add a
+1. In a browser, sign in - preferably with a **throwaway account**, not your
+   main one - and export cookies with an extension like "Get cookies.txt
+   LOCALLY", once per site (youtube.com, reddit.com, ...).
+2. Merge the exports into one `cookies.txt` - they are plain text, so just
+   concatenate them; yt-dlp only sends each cookie to its own domain.
+3. Render dashboard → your service → **Environment** → **Secret Files** → add a
    file named `cookies.txt` with that content.
-3. Redeploy. `render.yaml` already sets `COOKIES_FILE=/etc/secrets/cookies.txt`,
+4. Redeploy. `render.yaml` already sets `COOKIES_FILE=/etc/secrets/cookies.txt`,
    and the image ships Deno for YouTube's JavaScript challenges.
 
-Cookies expire after a while - just repeat these steps when YouTube starts
+Cookies expire after a while - just repeat these steps when downloads start
 failing again.
 
 ## Troubleshooting
@@ -178,6 +181,10 @@ failing again.
   YouTube is blocking the server (typical for hosted/datacenter IPs). Export a
   `cookies.txt` and point `COOKIES_FILE` at it (see Deploy above). Use a throwaway
   Google account, not your main one.
+- **Reddit: "Account authentication is required"** – Reddit needs login cookies;
+  add reddit.com cookies to your `cookies.txt` (see Deploy above).
+- **Reddit: `v.redd.it/...` link fails with 403** – that is the raw video file
+  link. Paste the post URL instead (`reddit.com/r/.../comments/...`).
 - **Instagram/LinkedIn/Facebook fails** – provide `COOKIES_FILE` (see above).
 - **Spotify link rejected** – intentionally; DRM-protected audio cannot be downloaded.
 - **Port already in use** – stop the other process on 8080/5173 or set `PORT`.

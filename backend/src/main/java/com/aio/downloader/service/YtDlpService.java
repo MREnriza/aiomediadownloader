@@ -418,6 +418,14 @@ public class YtDlpService {
             return "\nYouTube is asking this server to sign in. Add a cookies.txt via COOKIES_FILE "
                     + "(see the README) or try another platform.";
         }
+        if (output.contains("Account authentication is required")) {
+            return "\nReddit is asking for a login. Add reddit.com cookies to your cookies.txt "
+                    + "via COOKIES_FILE (see the README).";
+        }
+        if (output.contains("HTTP Error 403")) {
+            return "\nThe site is blocking this server. Adding cookies via COOKIES_FILE often helps "
+                    + "(see the README).";
+        }
         return "";
     }
 

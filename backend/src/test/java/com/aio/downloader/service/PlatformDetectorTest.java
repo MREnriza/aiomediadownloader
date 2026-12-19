@@ -50,6 +50,15 @@ class PlatformDetectorTest {
     }
 
     @Test
+    void directRedditVideoLinksAreRejectedWithGuidance() {
+        UnsupportedUrlException e = assertThrows(UnsupportedUrlException.class,
+                () -> detector.requireSupported("https://v.redd.it/abc123"));
+        assertTrue(e.getMessage().contains("post URL"));
+        // Normal Reddit links still pass.
+        assertEquals("Reddit", detector.requireSupported("https://www.reddit.com/r/test/comments/x"));
+    }
+
+    @Test
     void requireSupportedPassesForKnownPlatform() {
         assertEquals("YouTube", detector.requireSupported("https://youtu.be/abc"));
     }
