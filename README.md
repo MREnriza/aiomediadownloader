@@ -155,9 +155,29 @@ about a minute), have little RAM, and YouTube may block datacenter IPs -
 downloads can fail when hosted even though they work locally. Redeploy whenever
 you want a newer yt-dlp.
 
+### YouTube cookies (usually needed when hosted)
+
+YouTube blocks datacenter IPs with "Sign in to confirm you're not a bot" or
+"Failed to extract any player response". Cookies fix that:
+
+1. In a browser, sign in to YouTube - preferably with a **throwaway Google
+   account**, not your main one - and export cookies with an extension like
+   "Get cookies.txt LOCALLY".
+2. Render dashboard → your service → **Environment** → **Secret Files** → add a
+   file named `cookies.txt` with that content.
+3. Redeploy. `render.yaml` already sets `COOKIES_FILE=/etc/secrets/cookies.txt`,
+   and the image ships Deno for YouTube's JavaScript challenges.
+
+Cookies expire after a while - just repeat these steps when YouTube starts
+failing again.
+
 ## Troubleshooting
 
 - **`502 Could not run 'yt-dlp'`** – yt-dlp or ffmpeg is not on `PATH`; check `/api/health`.
+- **YouTube: "Sign in to confirm you're not a bot" / "Failed to extract any player response"** –
+  YouTube is blocking the server (typical for hosted/datacenter IPs). Export a
+  `cookies.txt` and point `COOKIES_FILE` at it (see Deploy above). Use a throwaway
+  Google account, not your main one.
 - **Instagram/LinkedIn/Facebook fails** – provide `COOKIES_FILE` (see above).
 - **Spotify link rejected** – intentionally; DRM-protected audio cannot be downloaded.
 - **Port already in use** – stop the other process on 8080/5173 or set `PORT`.

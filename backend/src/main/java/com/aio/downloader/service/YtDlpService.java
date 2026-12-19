@@ -264,7 +264,7 @@ public class YtDlpService {
         try {
             out = Files.createTempFile("ytdlp-out-", ".txt");
             err = Files.createTempFile("ytdlp-err-", ".txt");
-            ProcessBuilder pb = new ProcessBuilder(command);
+            ProcessBuilder pb = newProcessBuilder(command);
             pb.redirectOutput(out.toFile());
             pb.redirectError(err.toFile());
             Process process = pb.start();
@@ -273,8 +273,8 @@ public class YtDlpService {
                 process.destroyForcibly();
                 throw new YtDlpException("yt-dlp timed out after " + timeout.toSeconds() + "s");
             }
-            String stdout = Files.readString(out, StandardCharsets.UTF_8);
-            String stderr = Files.readString(err, StandardCharsets.UTF_8);
+            String stdout = readLenient(out);
+            String stderr = readLenient(err);
             if (process.exitValue() != 0) {
                 throw new YtDlpException(cleanError(stderr, stdout));
             }
@@ -293,7 +293,7 @@ public class YtDlpService {
     private ProcessResult runStreaming(List<String> command, ProgressListener listener) {
         Process process = null;
         try {
-            ProcessBuilder pb = new ProcessBuilder(command);
+            ProcessBuilder pb = newProcessBuilder(command);
             pb.redirectErrorStream(true);
             process = pb.start();
 
@@ -407,7 +407,31 @@ public class YtDlpService {
                 sb.append(lines[i].strip());
             }
         }
-        return sb.length() == 0 ? "yt-dlp failed" : sb.toString();
+        return sb.length() == 0 ? "yt-dlp failed" : sb.toString() + hintFor(stripped);
+    }
+
+    /**
+     * Extra explanation for the most common yt-dlp failures.
+     */
+    private String hintFor(String output) {
+        if (output.contains("Sign in to confirm") || output.contains("Failed to extract any player response")) {
+            return "\nYouTube is asking this server to sign in. Add a cookies.txt via COOKIES_FILE "
+                    + "(see the README) or try another platform.";
+        }
+        return "";
+    }
+
+    /** yt-dlp on Windows writes in the console encoding - force UTF-8 instead. */
+    private ProcessBuilder newProcessBuilder(List<String> command) {
+        ProcessBuilder pb = new ProcessBuilder(command);
+        pb.environment().put("PYTHONUTF8", "1");
+        pb.environment().put("PYTHONIOENCODING", "utf-8");
+        return pb;
+    }
+
+    /** Reads as UTF-8, replacing undecodable bytes instead of throwing. */
+    private static String readLenient(Path path) throws IOException {
+        return new String(Files.readAllBytes(path), StandardCharsets.UTF_8);
     }
 
     private static void deleteQuietly(Path path) {
