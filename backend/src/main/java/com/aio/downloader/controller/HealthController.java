@@ -30,6 +30,7 @@ public class HealthController {
                 "status", "ok",
                 "ytDlp", ytDlp.ytDlpAvailable(),
                 "ffmpeg", ytDlp.ffmpegAvailable(),
+                "cookies", ytDlp.cookiesStatus(),
                 "platforms", detector.supportedPlatforms());
     }
 }

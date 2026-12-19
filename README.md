@@ -174,6 +174,10 @@ YouTube blocks datacenter IPs with "Sign in to confirm you're not a bot" or
 Cookies expire after a while - just repeat these steps when downloads start
 failing again.
 
+Not sure whether Render picked the file up? Open `https://<your-url>/api/health`:
+it reports whether `COOKIES_FILE` is configured, whether the file exists and
+which domains it contains (never the cookie values).
+
 ## Troubleshooting
 
 - **`502 Could not run 'yt-dlp'`** – yt-dlp or ffmpeg is not on `PATH`; check `/api/health`.

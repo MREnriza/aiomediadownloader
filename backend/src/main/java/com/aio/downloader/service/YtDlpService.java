@@ -4,6 +4,7 @@ import com.aio.downloader.model.FormatOption;
 import com.aio.downloader.model.MediaInfo;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import jakarta.annotation.PostConstruct;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
@@ -37,6 +38,10 @@ public class YtDlpService {
     private static final Pattern PLAYLIST_ITEM = Pattern.compile("Downloading item (\\d+) of (\\d+)");
     private static final Pattern PERCENT_LINE = Pattern.compile("\\[download]\\s+([\\d.]+)%");
 
+    /** What /api/health reports about the cookies file - never the cookie values. */
+    public record CookiesStatus(boolean configured, boolean fileExists, List<String> domains) {
+    }
+
     @FunctionalInterface
     public interface ProgressListener {
         void onProgress(int percent, double speedBps, long etaSeconds);
@@ -69,6 +74,55 @@ public class YtDlpService {
 
     public boolean ffmpegAvailable() {
         return commandAvailable(ffmpegBinary, "-version");
+    }
+
+    @PostConstruct
+    void logCookiesStatus() {
+        CookiesStatus status = cookiesStatus();
+        if (!status.configured()) {
+            log.info("COOKIES_FILE is not configured - platforms like YouTube/Reddit may refuse downloads");
+        } else if (!status.fileExists()) {
+            log.warn("COOKIES_FILE is set to '{}' but the file does not exist - cookies are ignored", cookiesFile);
+        } else {
+            log.info("COOKIES_FILE '{}' loaded, cookie domains: {}", cookiesFile, status.domains());
+        }
+    }
+
+    /**
+     * Inspects the cookies file for diagnostics (domain names only, never values).
+     */
+    public CookiesStatus cookiesStatus() {
+        boolean configured = cookiesFile != null && !cookiesFile.isBlank();
+        if (!configured) {
+            return new CookiesStatus(false, false, List.of());
+        }
+        Path path = Path.of(cookiesFile);
+        if (!Files.isRegularFile(path)) {
+            return new CookiesStatus(true, false, List.of());
+        }
+        return new CookiesStatus(true, true, cookieDomains(path));
+    }
+
+    private List<String> cookieDomains(Path path) {
+        try (var lines = Files.lines(path, StandardCharsets.UTF_8)) {
+            return lines
+                    .map(YtDlpService::stripHttpOnlyPrefix)
+                    .filter(line -> !line.isBlank() && !line.startsWith("#"))
+                    .map(line -> line.split("\t"))
+                    .filter(parts -> parts.length >= 7)
+                    .map(parts -> parts[0])
+                    .distinct()
+                    .sorted()
+                    .toList();
+        } catch (IOException e) {
+            log.warn("Could not read cookies file '{}': {}", path, e.getMessage());
+            return List.of();
+        }
+    }
+
+    /** Netscape cookie files mark HttpOnly cookies with a "#HttpOnly_" domain prefix. */
+    private static String stripHttpOnlyPrefix(String line) {
+        return line.startsWith("#HttpOnly_") ? line.substring("#HttpOnly_".length()) : line;
     }
 
     private boolean commandAvailable(String binary, String flag) {
