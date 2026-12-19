@@ -16,6 +16,7 @@ import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 import java.time.Duration;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
@@ -61,6 +62,9 @@ public class YtDlpService {
     @Value("${ytdlp.cookies-file:}")
     private String cookiesFile;
 
+    /** Writable copy of the cookies file handed to yt-dlp (it rewrites the jar). */
+    private String effectiveCookiesFile;
+
     @Value("${ytdlp.timeout-seconds:90}")
     private int timeoutSeconds;
 
@@ -85,6 +89,32 @@ public class YtDlpService {
             log.warn("COOKIES_FILE is set to '{}' but the file does not exist - cookies are ignored", cookiesFile);
         } else {
             log.info("COOKIES_FILE '{}' loaded, cookie domains: {}", cookiesFile, status.domains());
+            effectiveCookiesFile = writableCookieCopy(Path.of(cookiesFile));
+        }
+    }
+
+    /**
+     * Render (and other hosts) mount secret files read-only, but yt-dlp saves
+     * the cookie jar back after use - so it needs a writable copy.
+     */
+    private String writableCookieCopy(Path source) {
+        Path copy = Path.of(System.getProperty("java.io.tmpdir"), "aio-downloader-cookies.txt");
+        try {
+            // A leftover copy may still be read-only from an earlier run - clear that first,
+            // otherwise it cannot be replaced.
+            if (Files.exists(copy) && !copy.toFile().setWritable(true)) {
+                log.warn("Existing cookies copy at {} could not be made writable", copy);
+            }
+            Files.copy(source, copy, StandardCopyOption.REPLACE_EXISTING);
+            // Files.copy keeps the DOS read-only flag on Windows - clear it.
+            if (!copy.toFile().setWritable(true)) {
+                log.warn("Could not make the cookies copy at {} writable", copy);
+            }
+            log.info("Using writable cookies copy at {}", copy);
+            return copy.toString();
+        } catch (IOException e) {
+            log.warn("Could not copy cookies file to a writable location ({}), using it as-is", e.getMessage());
+            return source.toString();
         }
     }
 
@@ -250,9 +280,9 @@ public class YtDlpService {
     }
 
     private void addCookies(List<String> cmd) {
-        if (cookiesFile != null && !cookiesFile.isBlank() && Files.isRegularFile(Path.of(cookiesFile))) {
+        if (effectiveCookiesFile != null && Files.isRegularFile(Path.of(effectiveCookiesFile))) {
             cmd.add("--cookies");
-            cmd.add(cookiesFile);
+            cmd.add(effectiveCookiesFile);
         }
     }
 
